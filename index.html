@@ -87,6 +87,11 @@
   details summary { cursor: pointer; color: var(--blue); font-weight: 600; margin-bottom: 8px; }
   tr.clickrow { cursor: pointer; } tr.clickrow:hover td { background: var(--soft); }
   .btn-s { font-size: 12px; padding: 2px 10px; border-radius: 14px; background: #e3f5da; color: #2f7d1e; border: 0; white-space: nowrap; }
+  .treeinfo { margin-top: 10px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 12px; background: var(--card); font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
+  .treeinfo:empty { display: none; }
+  .treeinfo .k { color: var(--muted); font-size: 12px; margin-right: 4px; }
+  .treeinfo .acts { margin-left: auto; display: flex; gap: 6px; }
+  tr.hl td { background: #fff6d6; }
   footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 30px; }
 </style>
 </head>
@@ -126,6 +131,7 @@
         <button class="ghost" id="zin">放大</button><button class="ghost" id="zout">缩小</button><button class="ghost" id="zfit">居中</button>
       </div>
       <div class="treewrap" id="treewrap"></div>
+      <div id="treeInfo" class="treeinfo"></div>
       <div class="legend">点击任意小人切换中心，可拖动画面浏览。实线是配偶，虚线是未婚伴侣，点线是前配偶。<i style="background:#5b8fd6"></i>男<i style="background:#d6739a"></i>女<i style="background:var(--dead)"></i>已去世<i style="border:1px dashed var(--muted)"></i>已被游戏清除</div>
     </div>
 
@@ -816,7 +822,7 @@ const S4G = (() => {
       showStats();
       refresh();
       $('result').classList.remove('hidden');
-      indexModel(); zoom = 1; focusId = pickDefaultFocus(); showTab('tree'); initWorld(); initSims();
+      indexModel(); zoom = 1; focusId = pickDefaultFocus(); initWorld(); initSims(); showTab('tree');
       status('读取完成：' + file.name);
     } catch (err) {
       console.error(err);
@@ -1060,6 +1066,7 @@ const S4G = (() => {
     const fc = cards.find(c => c.focus);
     wrap.scrollLeft = (fc.x - minX + CW / 2) * zoom - wrap.clientWidth / 2;
     wrap.scrollTop = (fc.y - minY + CH / 2) * zoom - wrap.clientHeight / 2;
+    renderTreeInfo();
   }
 
   function setFocus(id) { focusId = id; renderTree(); }
@@ -1198,7 +1205,7 @@ const S4G = (() => {
 
   // ================= sims list & matchmaking =================
   const AGE_ORDER = ['新生儿', '婴儿', '幼儿', '儿童', '青少年', '青年', '成年', '老年'];
-  let simInfo = new Map(), matchId = null;
+  let simInfo = new Map(), matchId = null, simOnly = null;
   function buildSimInfo() {
     simInfo = new Map();
     const w = W();
@@ -1242,7 +1249,7 @@ const S4G = (() => {
     const w = W();
     $('sTown').innerHTML = '<option value="">全部城镇</option><option value="none">没有住处</option>' +
       (w ? [...w.towns.values()].filter(t => t.lots.some(l => l.household)).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('') : '');
-    matchId = null; $('mChosen').textContent = '先搜索选择一个小人。'; $('mBody').innerHTML = ''; $('mCount').textContent = '';
+    matchId = null; simOnly = null; $('mChosen').textContent = '先搜索选择一个小人。'; $('mBody').innerHTML = ''; $('mCount').textContent = '';
     renderSims();
   }
 
@@ -1253,6 +1260,7 @@ const S4G = (() => {
     let L = [...model.people.values()].filter(p => {
       if (!p.inSave) return false;
       const s = simInfo.get(p.id);
+      if (simOnly) return p.id === simOnly;
       if (!pets && p.species && p.species !== 1) return false;
       if (age === 'adult' ? s.ageIdx < 5 : age && p.age !== age) return false;
       if (sex && p.sex !== sex) return false;
@@ -1278,7 +1286,10 @@ const S4G = (() => {
       town: (a, b) => townName(simInfo.get(a.id).town || '').localeCompare(townName(simInfo.get(b.id).town || '')) || nm(a).localeCompare(nm(b)),
       hh: (a, b) => ((simInfo.get(a.id).hh || {}).name || '~').localeCompare((simInfo.get(b.id).hh || {}).name || '~') || nm(a).localeCompare(nm(b)),
     }[sort]);
-    $('sCount').textContent = `共 ${L.length} 人` + (L.length > 800 ? '，只显示前 800 人，请用筛选缩小范围' : '');
+    if (simOnly) {
+      $('sCount').innerHTML = `只显示 <b>${esc(nameOf(model.people.get(simOnly)))}</b> <button class="ghost" id="sAll">显示全部小人</button>`;
+      $('sAll').onclick = () => { simOnly = null; renderSims(); };
+    } else $('sCount').textContent = `共 ${L.length} 人` + (L.length > 800 ? '，只显示前 800 人，请用筛选缩小范围' : '');
     $('sBody').innerHTML = L.slice(0, 800).map(p => {
       const s = simInfo.get(p.id);
       const pr = model.parents.get(p.id) || {};
@@ -1288,14 +1299,45 @@ const S4G = (() => {
       const unk = (x) => !(model.people.get(x) || {}).inSave;
       const bySlot = both.length === 2 && sx(pr.F) === sx(pr.M) && (unk(pr.F) || unk(pr.M));
       const dads = bySlot ? [pr.F] : both.filter(x => sx(x) === 'M' || (sx(x) === 'U' && x === pr.F)), moms = both.filter(x => !dads.includes(x));
-      return `<tr><td><span class="namelink" data-focus="${p.id}">${esc(nameOf(p))}</span>${p.dead ? ' ✝' : ''}</td><td>${sexLabel[p.sex] || ''}</td><td>${esc(p.age)}</td><td class="sm">${marText(p.id)}</td>`
+      return `<tr${simOnly ? ' class="hl"' : ''}><td><span class="namelink" data-focus="${p.id}">${esc(nameOf(p))}</span>${p.dead ? ' ✝' : ''}</td><td>${sexLabel[p.sex] || ''}</td><td>${esc(p.age)}</td><td class="sm">${marText(p.id)}</td>`
         + `<td>${s.hh ? `<span class="namelink" data-hh="${s.hh.id}">${esc(s.hh.name || '(无名)')}</span>` : ''}</td><td>${addrText(s)}</td>`
         + `<td class="sm">${nameLinks(dads)}</td><td class="sm">${nameLinks(moms)}</td><td class="sm">${nameLinks(s.sib)}</td><td class="num">${s.kids.length || ''}</td>`
         + `<td>${adult ? `<button class="btn-s" data-match="${p.id}">找对象</button>` : ''}</td></tr>`;
     }).join('');
   }
-  ['sAge', 'sSex', 'sLife', 'sMar', 'sTown', 'sPar', 'sSib', 'sKid', 'sSort', 'sPets'].forEach(id => $(id).addEventListener('change', renderSims));
-  $('sSearch').addEventListener('input', renderSims);
+  ['sAge', 'sSex', 'sLife', 'sMar', 'sTown', 'sPar', 'sSib', 'sKid', 'sSort', 'sPets'].forEach(id => $(id).addEventListener('change', () => { simOnly = null; renderSims(); }));
+  $('sSearch').addEventListener('input', () => { simOnly = null; renderSims(); });
+
+  // info bar under the family tree
+  function renderTreeInfo() {
+    const box = $('treeInfo'); if (!box) return;
+    const p = focusId && model.people.get(focusId), s = p && simInfo.get(focusId);
+    if (!p) { box.innerHTML = ''; return; }
+    if (!s) { box.innerHTML = `<b>${esc(nameOf(p))}</b> <span class="chip grey">已被游戏清除，没有更多资料</span>`; return; }
+    const pr = model.parents.get(p.id) || {};
+    const both = [pr.F, pr.M].filter(Boolean);
+    const item = (k, v) => v ? `<span><span class="k">${k}</span>${v}</span>` : '';
+    const adult = s.ageIdx >= 4 && !p.dead;
+    box.innerHTML = `<b>${esc(nameOf(p))}</b>${p.dead ? ' ✝' : ''}`
+      + item('', [sexLabel[p.sex], p.age].filter(Boolean).join(' · '))
+      + item('婚姻', marText(p.id))
+      + item('家庭', s.hh ? `<span class="namelink" data-hh="${s.hh.id}">${esc(s.hh.name || '(无名)')}</span>` : '')
+      + item('住址', s.lot ? addrText(s) : '')
+      + item('父母', nameLinks(both))
+      + item('兄弟姐妹', s.sib.length ? s.sib.length + ' 人' : '')
+      + item('子女', s.kids.length ? s.kids.length + ' 人' : '')
+      + `<span class="acts"><button class="ghost" data-showsim="${p.id}">在小人列表中查看</button>${adult ? `<button class="btn-s" data-match="${p.id}">找对象</button>` : ''}</span>`;
+  }
+  function showSimInList(id) {
+    simOnly = id; showTab('sims'); renderSims();
+    document.querySelector('[data-panel=sims] .card:nth-of-type(2)').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $('treeInfo').addEventListener('click', (e) => {
+    const a = e.target.closest('[data-showsim]'); if (a) { showSimInList(a.dataset.showsim); return; }
+    const m = e.target.closest('[data-match]'); if (m) { showTab('sims'); setMatch(m.dataset.match); $('matchCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    const h = e.target.closest('[data-hh]'); if (h) { hhOnly = h.dataset.hh; renderHH(); showTab('hh'); return; }
+    const f = e.target.closest('[data-focus]'); if (f) setFocus(f.dataset.focus);
+  });
 
   // ancestors within n generations
   function ancestors(id, n) {

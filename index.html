@@ -3,42 +3,49 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sims 4 存档查看器</title>
+<title>模拟人生4 存档管理器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
+  /* 配色和 NPC图鉴 一致 */
   :root {
-    --bg: #d9ecfa; --card: #ffffff; --ink: #183a5c; --muted: #5b7899; --line: #c3dbf0;
-    --accent: #4fae2e; --accent-ink: #fff; --soft: #e8f4fd; --warn: #c2541b; --dead: #8b97a6;
-    --blue: #1f7fd4; --blue2: #0f5fae; --shadow: 0 3px 10px rgba(16, 80, 140, .12);
+    color-scheme: light dark;
+    --bg: #f4f5f1; --card: #ffffff; --ink: #1d2420; --muted: #66706a; --line: #e1e5dd;
+    --accent: #3cc34a; --accent-ink: #06320c; --soft: #eef1ea; --warn: #c2541b; --dead: #8b97a6;
+    --blue: #1e7a34; --on: #ffffff; --grd: #1f8f2c; --hit: #e3f5e2;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #0f2238; --card: #17314f; --ink: #e6f1fb; --muted: #9db7d3; --line: #27486c; --accent: #6cc944; --accent-ink: #0b2010; --soft: #1d3c60; --warn: #f0a46b; --dead: #7f8da0; --blue: #3a95e6; --blue2: #1f6fbf; --shadow: 0 3px 12px rgba(0, 0, 0, .35); }
+    :root { --bg: #131713; --card: #1b201c; --ink: #e8ece6; --muted: #a1aaa3; --line: #2c332d; --soft: #252b26; --warn: #f0a46b; --dead: #7f8da0; --blue: #86e08f; --on: #0f1a11; --grd: #6fe07a; --hit: #24402a; }
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: linear-gradient(180deg, var(--bg) 0%, var(--soft) 100%) fixed; color: var(--ink); font: 15px/1.6 -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif; }
-  main { max-width: 1160px; margin: 0 auto; padding: 40px 20px 60px; }
-  .banner { background: linear-gradient(180deg, var(--blue) 0%, var(--blue2) 100%); color: #fff; border-radius: 16px; padding: 20px 24px; margin-bottom: 20px; box-shadow: var(--shadow); }
-  .banner .sub { color: #dcefff; margin: 4px 0 0; }
-  h1 { font-size: 28px; margin: 0; letter-spacing: .5px; }
-  h1 .plumb { display: none; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 "Noto Sans SC", system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; overflow-x: clip; }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px 20px 60px; }
+  .banner { background: var(--card); border-bottom: 1px solid var(--line); }
+  .banner .sub { color: var(--muted); margin: 0; font-size: 14px; flex: 1 1 320px; }
+  h1 { font-size: clamp(26px, 4vw, 34px); line-height: 1.1; margin: 0; font-weight: 900; }
+  h1 small { display: block; font-size: .62em; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+  .hero { max-width: 1240px; margin: 0 auto; padding: 22px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .gem { width: 30px; height: auto; flex: none; }
   .sub { color: var(--muted); margin: 0 0 28px; }
-  .card { background: var(--card); border: 2px solid var(--line); box-shadow: var(--shadow); border-radius: 16px; padding: 22px; margin-bottom: 18px; }
-  .drop { border: 2px dashed var(--line); border-radius: 12px; padding: 34px 20px; text-align: center; cursor: pointer; transition: .15s; }
-  .drop:hover, .drop.over { border-color: var(--blue); background: var(--soft); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; margin-bottom: 16px; }
+  .drop { border: 2px dashed var(--line); border-radius: 16px; padding: 34px 20px; text-align: center; cursor: pointer; transition: .15s; }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--soft); }
   .drop b { display: block; font-size: 17px; margin-bottom: 6px; }
   .drop small { color: var(--muted); }
   code { background: var(--soft); padding: 1px 6px; border-radius: 5px; font-size: 13px; word-break: break-all; }
   .status { margin-top: 12px; color: var(--muted); min-height: 1.4em; }
   .status.err { color: var(--warn); }
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 10px; margin-bottom: 18px; }
-  .stat { background: var(--card); border: 2px solid var(--line); box-shadow: var(--shadow); border-radius: 14px; padding: 10px 12px; }
-  .stat .n { font-size: 20px; font-weight: 700; color: var(--blue); }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 14px; }
+  .stat .n { font-size: 22px; line-height: 1.3; font-weight: 900; color: var(--grd); }
   .stat .l { font-size: 12px; color: var(--muted); }
-  h2 { font-size: 17px; margin: 0 0 14px; color: var(--blue); }
+  h2 { font-size: 20px; line-height: 1.2; font-weight: 900; margin: 0 0 14px; color: var(--blue); }
   .opts label { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; cursor: pointer; }
   .opts input[type=radio], .opts input[type=checkbox] { margin-top: 5px; accent-color: var(--accent); }
   .opts .hint { color: var(--muted); font-size: 13px; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  input[type=search] { flex: 1; min-width: 200px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--ink); font: inherit; }
+  input[type=search] { flex: 1; min-width: 200px; height: 44px; padding: 0 14px; border: 2px solid var(--line); border-radius: 22px; background: var(--bg); color: var(--ink); font: inherit; }
   .pick { margin-top: 8px; max-height: 180px; overflow: auto; border: 1px solid var(--line); border-radius: 9px; display: none; }
   .pick div { padding: 7px 12px; cursor: pointer; border-bottom: 1px solid var(--line); }
   .pick div:last-child { border-bottom: 0; }
@@ -46,15 +53,15 @@
   .chosen { margin-top: 8px; font-size: 14px; }
   .chosen button { margin-left: 8px; }
   button { font: inherit; border: 0; border-radius: 10px; padding: 11px 20px; cursor: pointer; }
-  .primary { background: linear-gradient(180deg, #7fd34f 0%, var(--accent) 100%); color: var(--accent-ink); font-weight: 700; border-radius: 22px; padding: 11px 24px; box-shadow: 0 2px 0 #3a8a20; }
+  .primary { background: var(--accent); color: var(--accent-ink); font-weight: 700; border-radius: 22px; padding: 11px 24px; }
   .primary:hover { filter: brightness(1.06); }
   .primary:disabled { opacity: .5; cursor: default; }
-  .ghost { background: var(--soft); color: var(--blue); border-radius: 16px; padding: 4px 8px; border: 1px solid var(--line); font-size: 13px; }
+  .ghost { background: var(--soft); color: var(--blue); border-radius: 18px; padding: 5px 12px; border: 1px solid var(--line); font-size: 13px; }
   .summary { color: var(--muted); margin-left: 6px; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
   th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
-  th { color: var(--blue); font-weight: 600; font-size: 12px; white-space: nowrap; position: sticky; top: 0; background: var(--card); }
-  .tablewrap { max-height: 420px; overflow: auto; }
+  th { color: var(--ink); font-weight: 700; font-size: 12px; white-space: nowrap; position: sticky; top: 0; background: var(--soft); }
+  .tablewrap { max-height: 420px; overflow: auto; border: 1px solid var(--line); border-radius: 16px; }
   .tag { font-size: 12px; padding: 1px 7px; border-radius: 20px; background: var(--soft); white-space: nowrap; }
   .tag.dead { background: transparent; border: 1px solid var(--dead); color: var(--dead); }
   .tag.gone { background: transparent; border: 1px dashed var(--muted); color: var(--muted); }
@@ -62,8 +69,8 @@
   .help li { margin: 4px 0; }
   .hidden { display: none; }
   .treebar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
-  .treebar select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
-  .treewrap { position: relative; overflow: auto; border: 2px solid var(--line); border-radius: 12px; background: var(--soft); height: 560px; cursor: grab; }
+  .treebar select { font: inherit; height: 40px; padding: 0 10px; border-radius: 20px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); }
+  .treewrap { position: relative; overflow: auto; border: 1px solid var(--line); border-radius: 18px; background: var(--bg); height: 560px; cursor: grab; }
   .treewrap.drag { cursor: grabbing; }
   .treewrap svg { display: block; }
   .tsearch { position: relative; flex: 1; min-width: 200px; }
@@ -73,32 +80,44 @@
   .namelink { cursor: pointer; color: var(--blue); }
   .namelink:hover { text-decoration: underline; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 14px; }
-  .tabs button { background: var(--card); color: var(--blue); border: 2px solid var(--line); border-radius: 22px; padding: 8px 18px; font-weight: 600; box-shadow: var(--shadow); }
-  .tabs button.on { background: linear-gradient(180deg, var(--blue) 0%, var(--blue2) 100%); color: #fff; border-color: var(--blue2); }
+  .tabs button { background: var(--bg); color: var(--ink); border: 2px solid var(--line); border-radius: 20px; height: 40px; padding: 0 18px; font-weight: 500; }
+  .tabs button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   .panel { display: none; } .panel.on { display: block; }
   .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
-  .filters select, .filters input[type=search] { font: inherit; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .filters select, .filters input[type=search] { font: inherit; height: 40px; padding: 0 12px; border-radius: 20px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); }
   .filters input[type=search] { flex: 1; min-width: 160px; }
   .count { color: var(--muted); font-size: 13px; margin: 4px 0 8px; }
   .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   td.sm { font-size: 13px; color: var(--muted); }
   .chip { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 20px; background: var(--soft); color: var(--blue); margin: 1px 2px; white-space: nowrap; }
-  .chip.green { background: #e3f5da; color: #2f7d1e; } .chip.grey { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+  .chip.green { background: var(--hit); color: var(--grd); } .chip.grey { background: transparent; border: 1px solid var(--line); color: var(--muted); }
   details summary { cursor: pointer; color: var(--blue); font-weight: 600; margin-bottom: 8px; }
   tr.clickrow { cursor: pointer; } tr.clickrow:hover td { background: var(--soft); }
-  .btn-s { font-size: 12px; padding: 2px 10px; border-radius: 14px; background: #e3f5da; color: #2f7d1e; border: 0; white-space: nowrap; }
-  .treeinfo { margin-top: 10px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 12px; background: var(--card); font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
+  .btn-s { font-size: 12px; padding: 2px 10px; border-radius: 14px; background: var(--hit); color: var(--grd); border: 0; white-space: nowrap; }
+  .treeinfo { margin-top: 10px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
   .treeinfo:empty { display: none; }
   .treeinfo .k { color: var(--muted); font-size: 12px; margin-right: 4px; }
   .treeinfo .acts { margin-left: auto; display: flex; gap: 6px; }
-  tr.hl td { background: #fff6d6; }
+  tr.hl td { background: var(--hit); }
+  input[type=checkbox] { accent-color: var(--accent); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 30px; }
 </style>
 </head>
 <body>
+<header class="banner">
+  <div class="hero">
+    <div class="brand">
+      <svg class="gem" viewBox="0 0 80 132" aria-hidden="true">
+        <polygon points="40,0 6,54 33,62" fill="#b6f28f"/><polygon points="40,0 33,62 74,54" fill="#5fd34a"/>
+        <polygon points="6,54 33,62 40,132" fill="#47bf37"/><polygon points="33,62 74,54 40,132" fill="#25902a"/>
+      </svg>
+      <h1><small>模拟人生4</small>存档管理器</h1>
+    </div>
+    <p class="sub">查看存档里的族谱、城镇、用地和家庭，还可以把族谱导出为 GEDCOM（.ged）文件，导入 Ahnenblatt、Gramps 等族谱软件。</p>
+  </div>
+</header>
 <main>
-  <header class="banner"><h1><svg class="ico" width="26" height="26" viewBox="0 0 24 24" style="vertical-align:-4px;margin-right:8px" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="5" rx="1.5"/><rect x="2" y="17" width="6" height="5" rx="1.5"/><rect x="16" y="17" width="6" height="5" rx="1.5"/><path d="M12 7v5M5 17v-3h14v3"/></svg>Sims 4 存档查看器</h1>
-  <p class="sub">查看模拟市民 4 存档里的族谱、城镇、用地和家庭，还可以把族谱导出为 GEDCOM（.ged）文件，导入 Ahnenblatt、Gramps 等族谱软件。</p></header>
 
   <section class="card">
     <div class="drop" id="drop">
@@ -132,7 +151,7 @@
       </div>
       <div class="treewrap" id="treewrap"></div>
       <div id="treeInfo" class="treeinfo"></div>
-      <div class="legend">点击任意小人切换中心，可拖动画面浏览。实线是配偶，虚线是未婚伴侣，点线是前配偶。<i style="background:#5b8fd6"></i>男<i style="background:#d6739a"></i>女<i style="background:var(--dead)"></i>已去世<i style="border:1px dashed var(--muted)"></i>已被游戏清除</div>
+      <div class="legend">点击任意小人切换中心，可拖动画面浏览。实线是配偶，虚线是未婚伴侣，点线是前配偶。<i style="background:#2f6fe0"></i>男<i style="background:#e0559a"></i>女<i style="background:var(--dead)"></i>已去世<i style="border:1px dashed var(--muted)"></i>已被游戏清除</div>
     </div>
 
     </div>
@@ -1047,7 +1066,7 @@ const S4G = (() => {
     for (const l of lines) html += `<path d="${l.d}" fill="none" stroke="${col('--muted')}" stroke-width="1.4" ${l.dash ? 'stroke-dasharray="4 4"' : l.ex ? 'stroke-dasharray="1 4" stroke-linecap="round" stroke-width="2.4"' : ''} opacity=".7"/>`;
     for (const c of cards) {
       const p = model.people.get(c.id);
-      const sexCol = p.sex === 'M' ? '#5b8fd6' : p.sex === 'F' ? '#d6739a' : col('--muted');
+      const sexCol = p.sex === 'M' ? '#2f6fe0' : p.sex === 'F' ? '#e0559a' : col('--muted');
       const fill = c.focus ? col('--soft') : col('--card');
       const stroke = c.focus ? col('--accent') : col('--line');
       const sub = [p.age, !p.inSave ? '已清除' : p.dead ? '已去世' : ''].filter(Boolean).join(' · ');
@@ -1057,7 +1076,7 @@ const S4G = (() => {
         <rect x="${c.x}" y="${c.y + 8}" width="4" height="${CH - 16}" rx="2" fill="${p.dead ? col('--dead') : sexCol}"/>
         <text x="${c.x + 14}" y="${c.y + 22}" font-size="13.5" font-weight="${c.focus ? 700 : 600}" fill="${col('--ink')}">${esc(clip(nameOf(p), 19))}${p.dead ? ' ✝' : ''}</text>
         <text x="${c.x + 14}" y="${c.y + 40}" font-size="11.5" fill="${col('--muted')}">${esc(sub)}</text>
-        ${c.more ? `<text x="${c.x + CW - 10}" y="${c.y + 40}" font-size="11" text-anchor="end" fill="${col('--accent')}">+${c.more} 子女</text>` : ''}
+        ${c.more ? `<text x="${c.x + CW - 10}" y="${c.y + 40}" font-size="11" text-anchor="end" fill="${col('--grd')}">+${c.more} 子女</text>` : ''}
         <title>${esc(nameOf(p))}${p.household ? '\n家庭: ' + esc(p.household) : ''}</title></g>`;
     }
     svg.innerHTML = html;
@@ -1070,6 +1089,8 @@ const S4G = (() => {
   }
 
   function setFocus(id) { focusId = id; renderTree(); }
+  // 系统切换浅色或深色时，族谱图跟着重画
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (model && focusId) renderTree(); });
   $('treewrap').addEventListener('click', (e) => {
     if (dragMoved) return;
     const g = e.target.closest('.tc'); if (g) setFocus(g.dataset.id);
@@ -1452,6 +1473,28 @@ const S4G = (() => {
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   };
+})();
+</script>
+<!-- 返回主页按钮：只在单独打开这个页面时显示，在主页里打开时不显示 -->
+<a id="dz-home" href="https://daisukez665.github.io/" hidden
+   style="position:fixed;left:14px;bottom:14px;z-index:9999;padding:7px 14px;border-radius:999px;background:var(--blue);color:var(--on);font:600 14px/1.2 -apple-system,'PingFang SC','Microsoft YaHei',sans-serif;text-decoration:none;box-shadow:0 3px 12px rgba(0,0,0,.18)"></a>
+<script>
+(function () {
+  var a = document.getElementById("dz-home");
+  var framed = false;
+  try { framed = window.self !== window.top; } catch (e) { framed = true; }
+  if (framed) return;
+  function cur() {
+    var l = (document.documentElement.lang || "").toLowerCase();
+    return l.indexOf("zh") === 0 ? "zh" : l.indexOf("fr") === 0 ? "fr" : "en";
+  }
+  var TXT = { zh: "← 返回主页", en: "← Home", fr: "← Accueil" };
+  function paint() { a.textContent = TXT[cur()]; }
+  paint();
+  a.hidden = false;
+  a.style.display = "inline-block";
+  new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  a.addEventListener("click", function () { try { localStorage.setItem("lang", cur()); } catch (e) {} });
 })();
 </script>
 </body>

@@ -106,6 +106,22 @@
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 30px; }
 </style>
+<!-- 访问统计（GoatCounter）：只记页面和按钮名称，不记玩家名字、存档内容和网址参数 -->
+<script>
+window.goatcounter = { no_onload: true, allow_frame: true, path: () => location.pathname };
+const gcWait = [];
+let gcReady = false;
+function gcStart() {
+  const g = window.goatcounter, base = g.get_data;
+  g.get_data = (v) => { const d = base(v); delete d.q; return d; };
+  gcReady = true; g.count(); gcWait.splice(0).forEach((e) => g.count(e));
+}
+function track(name, title) {
+  const e = { path: name, title: title || name, event: true };
+  try { if (gcReady) window.goatcounter.count(e); else if (gcWait.length < 20) gcWait.push(e); } catch (_) {}
+}
+</script>
+<script data-goatcounter="https://daisuk.goatcounter.com/count" async src="https://gc.zgo.at/count.js" onload="gcStart()"></script>
 </head>
 <body>
 <header class="banner">
@@ -118,7 +134,7 @@
       <h1><small>模拟人生4</small>存档查看器</h1>
     </div>
     <button class="lang" id="lang">EN</button>
-    <p class="sub">查看存档里的族谱、城镇、用地和家庭，还可以把族谱导出为 GEDCOM（.ged）文件，导入 Ahnenblatt、Gramps 等族谱软件。</p>
+    <p class="sub">查看存档里的族谱、模拟市民信息、城镇用地和家庭，还可以把族谱导出为 GEDCOM（.ged）文件，导入 Ahnenblatt、Gramps 等族谱软件。</p>
   </div>
 </header>
 <main>
@@ -290,7 +306,7 @@
   </section>
 
 
-  <footer>本工具在浏览器本地运行，不收集任何数据。与 EA 和 Maxis 无关。</footer>
+  <footer>存档只在你的浏览器里读取，不会上传。本站只统计匿名访问量和点击次数。与 EA 和 Maxis 无关。</footer>
 </main>
 
 <script>
@@ -299,7 +315,7 @@
 const EN = {
  "模拟人生4": "The Sims 4",
  "存档查看器": "Save Viewer",
- "查看存档里的族谱、城镇、用地和家庭，还可以把族谱导出为 GEDCOM（.ged）文件，导入 Ahnenblatt、Gramps 等族谱软件。": "View the family trees, towns, lots and households in your save. You can also export the family tree as a GEDCOM (.ged) file for genealogy software such as Ahnenblatt or Gramps.",
+ "查看存档里的族谱、模拟市民信息、城镇用地和家庭，还可以把族谱导出为 GEDCOM（.ged）文件，导入 Ahnenblatt、Gramps 等族谱软件。": "View the family trees, Sim details, towns, lots and households in your save. You can also export the family tree as a GEDCOM (.ged) file for genealogy software such as Ahnenblatt or Gramps.",
  "点击选择或拖入存档文件（.save）": "Click to choose a save file (.save), or drop it here",
  "存档位置：": "Save location: ",
  "文档\\Electronic Arts\\The Sims 4\\saves\\": "Documents\\Electronic Arts\\The Sims 4\\saves\\",
@@ -431,7 +447,7 @@ const EN = {
  "文件类型选 GEDCOM（*.ged），选中下载的文件。": "Choose GEDCOM (*.ged) as the file type, then pick the file you downloaded.",
  "如果中文名字显示成乱码，在导入设置里把字符集选为 UTF-8。": "If names look garbled, set the character set to UTF-8 in the import settings.",
  "小人的年龄段、所属家庭和 Sim ID 会写在每个人的备注里。游戏不记录出生和死亡日期，所以去世的小人只标记为“已去世”。": "Each Sim’s life stage, household and Sim ID go into their notes. The game does not record birth or death dates, so deceased Sims are only marked as deceased.",
- "本工具在浏览器本地运行，不收集任何数据。与 EA 和 Maxis 无关。": "This tool runs in your browser and collects no data. Not affiliated with EA or Maxis.",
+ "存档只在你的浏览器里读取，不会上传。本站只统计匿名访问量和点击次数。与 EA 和 Maxis 无关。": "Your save is read in your browser only and is never uploaded. This site only counts anonymous visits and clicks. Not affiliated with EA or Maxis.",
  "新生儿": "Newborn",
  "婴儿": "Infant",
  "幼儿": "Toddler",
@@ -1037,6 +1053,7 @@ const S4G = (() => {
       $('result').classList.remove('hidden');
       indexModel(); zoom = 1; focusId = pickDefaultFocus(); initWorld(); initSims(); showTab('tree');
       doneMsg = () => X('读取完成：', 'Loaded: ') + file.name; status(doneMsg());
+      track('save-load', '存档查看器：读取存档');
     } catch (err) {
       console.error(err);
       status(X('读取失败：' + err.message, 'Could not read the file: ' + err.message), true);
@@ -1669,6 +1686,7 @@ const S4G = (() => {
 
   $('dl').onclick = async () => {
     const keep = current();
+    track('save-export-ged', '存档查看器：导出 GEDCOM');
     const text = S4G.gedcom(model, keep, { file: fileName });
     let base = fileName || 'sims4';
     if (opts().scope === 'family' && rootId) base += '_' + (model.people.get(rootId).last || 'family');

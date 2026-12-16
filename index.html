@@ -218,7 +218,7 @@ function track(name, title) {
           <select id="sAge"><option value="">全部年龄段</option></select>
           <select id="sSex"><option value="">全部性别</option><option value="M">男</option><option value="F">女</option></select>
           <select id="sLife"><option value="alive" selected>在世</option><option value="dead">已去世</option><option value="">在世和去世</option></select>
-          <select id="sMar"><option value="">全部婚姻状态</option><option value="single">单身</option><option value="married">已婚</option><option value="engaged">已订婚</option><option value="ex">离异或丧偶</option><option value="partner">有孩子但未婚</option></select>
+          <select id="sMar"><option value="">全部婚姻状态</option><option value="single">单身</option><option value="married">已婚</option><option value="engaged">已订婚</option><option value="ex">离异或丧偶</option><option value="partner">单身，有孩</option></select>
           <select id="sTown"><option value="">全部城镇</option><option value="none">没有住处</option></select>
           <select id="sPar"><option value="">父母不限</option><option value="has">有父母记录</option><option value="none">没有父母记录</option></select>
           <select id="sSib"><option value="">兄弟姐妹不限</option><option value="has">有兄弟姐妹</option><option value="none">没有兄弟姐妹</option></select>
@@ -387,7 +387,7 @@ const EN = {
  "已婚": "Married",
  "已订婚": "Engaged",
  "离异或丧偶": "Divorced or widowed",
- "有孩子但未婚": "Has children, not married",
+ "单身，有孩": "Single, with children",
  "全部城镇": "All towns",
  "没有住处": "No home",
  "父母不限": "Parents: any",
@@ -1523,7 +1523,7 @@ const S4G = (() => {
         ageIdx: AGE_ORDER.indexOf(p.age) });
     }
   }
-  const MAR_LABEL = { single: '单身', married: '已婚', engaged: '已订婚', ex: '离异或丧偶', partner: '有孩子但未婚' };
+  const MAR_LABEL = { single: '单身', married: '已婚', engaged: '已订婚', ex: '离异或丧偶', partner: '单身，有孩' };
   function marText(id) {
     const s = simInfo.get(id); if (!s) return '';
     const P = model.people;
